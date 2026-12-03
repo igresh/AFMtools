@@ -114,7 +114,6 @@ extends_xy, retracts_xy, extends_force, retracts_force = ForceCurveFuncs.process
 
 - Force curves are only read from **PeakForce Capture** files. Files that hold force curves from other modes (force volume, single force ramps) still open, but only their images are read. `PeakForceCaptureFile` refuses them with an explanation.
 - The comparison against Bruker's software used 2 kHz PeakForce data. For other PeakForce frequencies, the conversion of the header's *Sync Distance* into curve samples is inferred from the data rather than from Bruker's code.
-- On macOS, files in iCloud Drive that have not been downloaded yet are fetched when opened, which can be slow. `bf.is_cloud_only(path)` tells you in advance.
 
 ## Modules
 
