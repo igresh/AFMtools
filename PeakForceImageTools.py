@@ -1,8 +1,8 @@
 import numpy as np
 import csv
+import os
 import sys
-sys.path.append('C:\\Users\\Isaac\\Documents\\AFMtools')
-sys.path.append('/Users/isaac/Documents/GitHub/AFMtools/')
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 import ImageFuncs
 import matplotlib.pyplot as plt
 from matplotlib.gridspec import GridSpec
@@ -78,7 +78,7 @@ def plot_single_image(ax, cax, data, values, bounds=None, rel_bounds=False, top_
     ax.text(s=top_right_text,x=1,y=1.01, transform=ax.transAxes, va='bottom', ha='right', size=7)
 
     if print_median_value:
-        ax.text(s=f"median value: {np.round(av_height,2)}",x=1,y=0.99, transform=ax.transAxes, va='top', ha='right', size=7,
+        ax.text(s=f"median value: {av_height:.3g}",x=1,y=0.99, transform=ax.transAxes, va='top', ha='right', size=7,
                color='white')
 
     cax = plt.colorbar(mappable=im, cax=cax)
@@ -98,12 +98,15 @@ def plot_images_summary(imagename, dir='Output', force_curve_pos=(50,50),
 
 
     # Set parameters
-    x,y = force_curve_pos
-    scans_per_line = 256
+    x,y = force_curve_pos      # x = column, y = row, in pixels from the top-left corner
+    n_rows, n_cols = images['image'].shape
+    if not (0 <= x < n_cols and 0 <= y < n_rows):
+        raise ValueError(f'force_curve_pos {force_curve_pos} is outside the {n_cols}x{n_rows} image')
     scansize = values['scan size']
-    scale = values['scan size']/scans_per_line
+    scale = values['scan size']/n_cols
 
-    xpic, ypic = x*scale, values['scan size']-scale*y
+    # centre of the chosen pixel in plot coordinates (row 0 is at the top of the image)
+    xpic, ypic = (x+0.5)*scale, values['scan size']-scale*(y+0.5)
 
     topo_bounds = [-topo_scale/2,topo_scale/2]
     jump_bounds = [-jump_scale/2,jump_scale/2]
@@ -156,6 +159,8 @@ def plot_images_summary(imagename, dir='Output', force_curve_pos=(50,50),
     force_curve_axis_ret.text(0.98,0.98,s='Retract', ha='right', va='top', transform=force_curve_axis_ret.transAxes)
 
     ## Force curve
+    # The marker lines on the curves use the unflattened map values at this pixel, so they
+    # sit exactly on the curve (the maps themselves are shown line-flattened).
     force_curve_axis_ext.scatter(ExtendsForce[y,x, 0], ExtendsForce[y,x, 1], color='k', s=5)
     force_curve_axis_ret.scatter(RetractsForce[y,x, 0], RetractsForce[y,x, 1], color='k', s=5)
     force_curve_axis_ext.set(ylabel='Force, nN',
@@ -183,7 +188,7 @@ def plot_images_summary(imagename, dir='Output', force_curve_pos=(50,50),
                       top_right_text='', top_left_text='Retract max adhesion force',
                       cbar_label='Force, nN',
                       rel_bounds=True, bounds=adh_bounds,)
-    force_curve_axis_ret.axhline(y=-image[y,x], color='r')
+    force_curve_axis_ret.axhline(y=-images['Retracts Adh'][y,x], color='r')
     artist = mpatches.Rectangle((0, 0), width, width, ec="none", color='r')
     ax2.add_artist(artist)
 
@@ -191,16 +196,16 @@ def plot_images_summary(imagename, dir='Output', force_curve_pos=(50,50),
     # Jump in
     image = ImageFuncs.flatten(images['jump in'], retain_magnitude=True)
     plot_single_image(ax3, ax3cb, image, values, rel_bounds=True, bounds=jump_bounds,
-                      top_right_text='', top_left_text='Jump-in')
-    force_curve_axis_ext.axvline(x=image[y,x], color='xkcd:light blue')
+                      top_right_text='', top_left_text='Jump-in', cbar_label='Separation, nm')
+    force_curve_axis_ext.axvline(x=images['jump in'][y,x], color='xkcd:light blue')
     artist = mpatches.Rectangle((0, 0), width, width, ec="none", color='xkcd:light blue')
     ax3.add_artist(artist)
 
     # Jump off
     image = ImageFuncs.flatten(images['pull off'], retain_magnitude=True)
     plot_single_image(ax4, ax4cb, image, values, rel_bounds=True, bounds=jump_bounds,
-                      top_right_text='', top_left_text='Jump-off')
-    force_curve_axis_ret.axvline(x=image[y,x], color='xkcd:blue')
+                      top_right_text='', top_left_text='Jump-off', cbar_label='Separation, nm')
+    force_curve_axis_ret.axvline(x=images['pull off'][y,x], color='xkcd:blue')
     artist = mpatches.Rectangle((0, 0), width, width, ec="none", color='xkcd:blue')
     ax4.add_artist(artist)
 
@@ -220,15 +225,15 @@ def plot_images_summary(imagename, dir='Output', force_curve_pos=(50,50),
     # Net repulsion in
     image = ImageFuncs.flatten(images['net rep in'], retain_magnitude=True)
     plot_single_image(ax7, ax7cb, image, values, rel_bounds=True, bounds=netrep_bounds,
-                      top_right_text='', top_left_text='Start of net repulsion (approach)')
-    force_curve_axis_ext.axvline(x=image[y,x], color='xkcd:light orange')
+                      top_right_text='', top_left_text='Start of net repulsion (approach)', cbar_label='Separation, nm')
+    force_curve_axis_ext.axvline(x=images['net rep in'][y,x], color='xkcd:light orange')
     artist = mpatches.Rectangle((0, 0), width, width, ec="none", color='xkcd:light orange')
     ax7.add_artist(artist)
 
     image = ImageFuncs.flatten(images['net rep off'], retain_magnitude=True)
     plot_single_image(ax8, ax8cb, image, values, rel_bounds=True, bounds=netrep_bounds,
-                      top_right_text='', top_left_text='Start of net repulsion (retract)')
-    force_curve_axis_ret.axvline(x=image[y,x], color='xkcd:orange')
+                      top_right_text='', top_left_text='End of net repulsion (retract)', cbar_label='Separation, nm')
+    force_curve_axis_ret.axvline(x=images['net rep off'][y,x], color='xkcd:orange')
     artist = mpatches.Rectangle((0, 0), width, width, ec="none", color='xkcd:orange')
     ax8.add_artist(artist)
 
