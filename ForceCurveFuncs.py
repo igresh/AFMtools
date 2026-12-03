@@ -150,8 +150,10 @@ def process_zpos_vs_defl(zpos, defl, metadict=None,
     elif override_invOLS:
         invOLS = float(override_invOLS)/1e9
         override_invOLS = True
-    else: 
-        invOLS = float(metadict['InvOLS']) 
+    elif metadict is not None and 'InvOLS' in metadict:
+        invOLS = float(metadict['InvOLS'])
+    else:
+        invOLS = None  # only needed when defl_units is a length
 
     if override_spring_constant:
         spring_constant = override_spring_constant
@@ -365,10 +367,12 @@ def process_zpos_vs_defl(zpos, defl, metadict=None,
                     print('Data discarded')
 
     if len(Esens) > 1:
+        Esens = np.array(Esens)
+        Rsens = np.array(Rsens)
         AvExSens = stats.trim_mean(Esens, 0.1)
         StdExSens = np.std(Esens)
         AvRetSens = stats.trim_mean(Rsens, 0.1)
-        StdRetSens = np.std(Esens)
+        StdRetSens = np.std(Rsens)
 
         if drop_deviant_compReg is not False:
             if drop_deviant_compReg is True:
@@ -403,8 +407,8 @@ def process_zpos_vs_defl(zpos, defl, metadict=None,
                 RetractsXY    = list(compress(RetractsXY, SensMask))
 
                 # Recalculate the mean sensitivity
-                AvExSens = np.mean(np.array(Esens)[SensMask])
-                AvRetSens = np.mean(np.array(Rsens)[SensMask])
+                AvExSens = np.mean(Esens[SensMask])
+                AvRetSens = np.mean(Rsens[SensMask])
     else:
         AvExSens = np.nan
         StdExSens = np.nan
@@ -430,16 +434,24 @@ def process_zpos_vs_defl(zpos, defl, metadict=None,
 
 
 def convert_defl_to_mV(defl, defl_units, invOLS=None):
+    """
+    Converts deflection to the voltage units used by the rest of the pipeline.
+
+    Despite the name, the working unit is volts: a length divided by invOLS
+    (length/V) gives volts, and the sensitivity that is then fitted to the
+    constant compliance region comes out in nm/V. 'V' is therefore left as is
+    and 'mV' is divided by 1000.
+    """
     if defl_units == 'nm':
-        assert invOLS != None , "if defl_units is a length, involS must be supplied"
+        assert invOLS is not None, "if defl_units is a length, involS must be supplied"
         defl = defl/invOLS
     elif defl_units == 'm':
-        assert invOLS != None , "if defl_units is a length, involS must be supplied"
+        assert invOLS is not None, "if defl_units is a length, involS must be supplied"
         defl = defl/invOLS
     elif defl_units == 'mV':
-        defl = defl
-    elif defl_units == 'V':
         defl = defl/1000
+    elif defl_units == 'V':
+        defl = defl
     else:
         raise Exception("defl_units not recognised")
 
@@ -447,19 +459,20 @@ def convert_defl_to_mV(defl, defl_units, invOLS=None):
 
 
 def convert_zpos_to_nm(zpos, zpos_units, flip=True):
+    """Returns a new array; the input is not modified."""
     if flip:
         mult = -1
     else:
         mult = 1
 
     if zpos_units == 'nm':
-        zpos *= mult
+        zpos = zpos * mult
     elif zpos_units == 'um':
-        zpos *= mult*1e3
+        zpos = zpos * (mult*1e3)
     elif zpos_units == 'mm':
-        zpos *= mult*1e6
+        zpos = zpos * (mult*1e6)
     elif zpos_units == 'm':
-        zpos *= mult*1e9
+        zpos = zpos * (mult*1e9)
     else:
         raise Exception("zpos_units not recognised")
 
@@ -703,7 +716,7 @@ def zeroForceCurves(ForceData, **kwargs):
     if ForceData.ndim == 3:
         for FD in ForceData:
             try:
-                compliance = extractHardContactRegion(ForceData, **kwargs)
+                compliance = extractHardContactRegion(FD, **kwargs)
                 comp_len_cutoff = int(compliance.shape[1]/2)
                 FD[0] -= np.mean(compliance[0][:comp_len_cutoff])
             except IndexError:
@@ -793,13 +806,13 @@ def resampleForceDataArray(ForceData):
     #         fcs_nan[i] = False
     
      
-    for idx, z in enumerate(ForceData[0]):
-        isnan = np.any(np.isnan(z))
-        
+    for data in ForceData:
+        # Curves containing NaN (failed curves) are skipped here and filled
+        # with zeros below.
+        isnan = np.any(np.isnan(data))
 
-        #Since the ForceData is just a single nan, populating the force curve
-        #so that the x values are the same, but all of the y values are 0.
-        if not isnan: 
+        if not isnan:
+            z = np.asarray(data)[0]
             localMin = np.min(z)
             localMax = np.max(z)
     

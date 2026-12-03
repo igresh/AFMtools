@@ -18,7 +18,20 @@ pe = [patheffects.withStroke(linewidth=2,
     
 
 
+def _load_binarywave():
+    """Import Igor binary-wave support: igor2 (works with numpy 2), else the older igor."""
+    try:
+        from igor2 import binarywave
+    except ImportError:
+        try:
+            from igor import binarywave
+        except Exception as e:  # the old igor package fails to import under numpy 2
+            raise ImportError("Reading .ibw files needs the igor2 package: pip install igor2") from e
+    return binarywave
+
+
 def open_ibw(fname):
+    binarywave = _load_binarywave()
     bw = binarywave.load(fname)['wave']
     im = bw['wData']
     note = bw['note']

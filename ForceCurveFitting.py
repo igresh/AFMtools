@@ -355,7 +355,7 @@ def find_SMpulloffs(ForceSepRetract, verbose=False, debug=False,
                 debugger.plot(curves=[[tempx, tempy]], labels=['too short'], color='xkcd:purple', alpha=0.25)
 
         if debug:
-            print(f"too short: {too_short}\ntoo positive: {too_positive}\nsmall range: {too_small_delta}\ntoo close to end: {too_small_delta}")
+            print(f"too short: {too_short}\ntoo positive: {too_positive}\nsmall range: {too_small_delta}\ntoo close to end: {too_close_to_end}")
 
 
     if verbose:

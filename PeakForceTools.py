@@ -169,7 +169,7 @@ def processForceMap(direc):
             rep_off.append(0)
         else:
             idx_at_int = np.argwhere(mask)[-1][0]
-            intercept = np.interp(x=0, xp=EF[1,idx_at_int:idx_at_int+2], fp=EF[0,idx_at_int:idx_at_int+2])
+            intercept = np.interp(x=0, xp=RF[1,idx_at_int:idx_at_int+2], fp=RF[0,idx_at_int:idx_at_int+2])
             rep_off.append(intercept)
 
 
