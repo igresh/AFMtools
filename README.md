@@ -105,7 +105,8 @@ extends_xy, retracts_xy, extends_force, retracts_force = ForceCurveFuncs.process
 
 ## Examples
 
-- [`Examples/PeakForceHandling/`](Examples/PeakForceHandling): notebooks that import a folder of `.pfc` files (`DataImport`), make summary figures (`ImageGenerator`), and browse force curves pixel by pixel (`Inspector`).
+- [`Example notebooks/peakforce/`](Example%20notebooks/peakforce): the PeakForce workflow on any OS. `DataImport.ipynb` converts every `<sample>/Raw/*.pfc` file into `<sample>/Processed/` and calculates the force maps. `ImageGenerator.ipynb` makes summary and comparison figures in `Comp/`.
+- [`Examples/PeakForceHandling/`](Examples/PeakForceHandling): older Windows versions of those notebooks, plus `Inspector`, which browses force curves pixel by pixel.
 - [`Examples/ForceMapHandling.py`](Examples/ForceMapHandling.py): a worked script for detecting droplets and bubbles in an Asylum force map.
 
 ## Notes on the Bruker reader
