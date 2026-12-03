@@ -30,14 +30,25 @@ def construct_subplots():
     return fig, ax, cax 
 
 
+def nice_scale_bar_length(target):
+    """Largest 1, 2 or 5 x 10^n that is no bigger than target (e.g. 0.33 -> 0.2, 166 -> 100)."""
+    if target <= 0:
+        return target
+    exponent = np.floor(np.log10(target))
+    for mantissa in (5, 2, 1):
+        if mantissa * 10**exponent <= target:
+            return float(mantissa * 10**exponent)
+    return float(10**exponent)
+
+
 def plot_single_image(ax, cax, data, values, bounds=None, rel_bounds=False, top_right_text='', top_left_text='', cbar_label='Height, nm', ar=1, print_median_value=True, scale_bar_size=None):
     if scale_bar_size:
-        sbsize = np.round(float(scale_bar_size))
+        sbsize = float(scale_bar_size)
     else:
-        sbsize = np.round(values["scan size"]/3)
+        sbsize = nice_scale_bar_length(values["scan size"]/3)
 
     scalebar_settings = {'size':sbsize,
-                         'label':f'{str(sbsize)[:-2]} {values["scan unit"]}',
+                         'label':f'{sbsize:g} {values["scan unit"]}',
                          'loc':'lower right', 
                          'pad':0.3,
                          'color':'white',
